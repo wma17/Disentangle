@@ -20,6 +20,14 @@ grad_clip: 5.0
 warmup_fraction: 0.2
 finetune_fraction: 0.1
 adv_ramp_fraction: 0.3
+swap_ramp_fraction: 0.2
+swap_c_weight: 0.0
+swap_s_weight: 0.0
+swap_cls_weight: 0.0
+zero_cls_weight: 0.0
+swap_diff_label: true
+swap_diff_confounder: false
+swap_use_mean_latents: true
 
 viz_every: 1
 viz_nrow: 8

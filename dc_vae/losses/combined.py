@@ -19,6 +19,10 @@ class LossWeights:
     gamma: float
     delta: float
     lambda_adv: float
+    swap_c: float
+    swap_s: float
+    swap_cls: float
+    zero_cls: float
 
 
 def determine_phase(epoch: int, total_epochs: int, warmup_fraction: float, finetune_fraction: float) -> Phase:
@@ -54,6 +58,24 @@ def schedule_adv(
     return gamma_target * t, lambda_target * t
 
 
+def schedule_scalar(
+    epoch: int,
+    phase2_start: int,
+    phase2_end: int,
+    ramp_fraction: float,
+    target: float,
+) -> float:
+    if epoch < phase2_start:
+        return 0.0
+    if epoch >= phase2_end:
+        return target
+    phase2_len = max(phase2_end - phase2_start, 1)
+    ramp_epochs = max(1, int(phase2_len * ramp_fraction))
+    e = epoch - phase2_start + 1
+    t = min(1.0, e / ramp_epochs)
+    return target * t
+
+
 def get_weights(
     epoch: int,
     total_epochs: int,
@@ -75,6 +97,12 @@ def get_weights(
     lambda_adv_t = float(cfg.get("lambda_adv", 1.0))
     gamma, lambda_adv = schedule_adv(epoch, e1, e2, float(cfg.get("adv_ramp_fraction", 0.3)), gamma_t, lambda_adv_t)
 
+    swap_ramp = float(cfg.get("swap_ramp_fraction", 0.2))
+    swap_c = schedule_scalar(epoch, e1, e2, swap_ramp, float(cfg.get("swap_c_weight", 0.0)))
+    swap_s = schedule_scalar(epoch, e1, e2, swap_ramp, float(cfg.get("swap_s_weight", 0.0)))
+    swap_cls = schedule_scalar(epoch, e1, e2, swap_ramp, float(cfg.get("swap_cls_weight", 0.0)))
+    zero_cls = schedule_scalar(epoch, e1, e2, swap_ramp, float(cfg.get("zero_cls_weight", 0.0)))
+
     alpha = float(cfg["alpha"])
     delta = float(cfg["delta"])
 
@@ -83,6 +111,10 @@ def get_weights(
         gamma = 0.0
         lambda_adv = 0.0
         delta = 0.0
+        swap_c = 0.0
+        swap_s = 0.0
+        swap_cls = 0.0
+        zero_cls = 0.0
     elif phase == "finetune":
         beta_c = target_beta_c * 0.7
         beta_s = target_beta_s
@@ -95,6 +127,10 @@ def get_weights(
         gamma=gamma,
         delta=delta,
         lambda_adv=lambda_adv,
+        swap_c=swap_c,
+        swap_s=swap_s,
+        swap_cls=swap_cls,
+        zero_cls=zero_cls,
     )
 
 

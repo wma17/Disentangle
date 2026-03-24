@@ -10,8 +10,9 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from dc_vae.evaluation.visualizations import save_reconstruction_panel
+from dc_vae.evaluation.visualizations import save_reconstruction_panel, save_swap_panel
 from dc_vae.losses.combined import compute_losses, determine_phase, get_weights
+from dc_vae.losses.swap import compute_swap_losses
 from dc_vae.models.dc_vae import reparameterize
 from dc_vae.training.optimizers import build_optimizers, main_trainable_parameters
 
@@ -50,7 +51,7 @@ class Trainer:
         self._main_params = main_trainable_parameters(self.model)
         self.sched_main = CosineAnnealingLR(self.opt_main, T_max=int(cfg["total_epochs"]), eta_min=1e-6)
         self.global_step = 0
-        self._viz_batch: Optional[tuple] = None
+        self._viz_batch: Optional[Dict[str, torch.Tensor]] = None
 
     def _pick_viz_loader(self) -> DataLoader:
         order: List[str] = []
@@ -78,8 +79,10 @@ class Trainer:
         if self._viz_batch is None:
             loader = self._pick_viz_loader()
             b = next(iter(loader))
-            x = b["x"] if isinstance(b, dict) else b[0]
-            self._viz_batch = (x[: int(self.cfg.get("viz_nrow", 8)) ** 2],)
+            if isinstance(b, dict):
+                self._viz_batch = {"x": b["x"][: int(self.cfg.get("viz_nrow", 8)) ** 2]}
+            else:
+                self._viz_batch = {"x": b[0][: int(self.cfg.get("viz_nrow", 8)) ** 2]}
 
     @torch.no_grad()
     def _evaluate_loader(self, epoch: int, loader: DataLoader, prefix: str) -> Dict[str, float]:
@@ -167,12 +170,45 @@ class Trainer:
             disable=not sys.stderr.isatty(),
         )
         for batch in pbar:
-            x, y, _ = self._unpack_batch(batch)
+            x, y, raw = self._unpack_batch(batch)
             bs = x.size(0)
             count += bs
 
             out = self.model(x, y, lambda_adv=w.lambda_adv)
             losses = compute_losses(out, x, y, self.model.tier, w)
+            if w.swap_c > 0.0 or w.swap_s > 0.0 or w.swap_cls > 0.0:
+                confounder = None
+                if raw is not None and "confounder" in raw:
+                    confounder = raw["confounder"].to(self.device)
+                swap_losses = compute_swap_losses(
+                    self.model,
+                    out,
+                    y,
+                    confounder=confounder,
+                    require_diff_label=bool(self.cfg.get("swap_diff_label", True)),
+                    require_diff_confounder=bool(self.cfg.get("swap_diff_confounder", False)),
+                    use_mean_latents=bool(self.cfg.get("swap_use_mean_latents", True)),
+                )
+                losses.update(swap_losses)
+                losses["l_swap_total"] = (
+                    w.swap_c * losses["l_swap_c"]
+                    + w.swap_s * losses["l_swap_s"]
+                    + w.swap_cls * losses["l_swap_cls"]
+                )
+                losses["total_main"] = losses["total_main"] + losses["l_swap_total"]
+
+            if w.zero_cls > 0.0:
+                z_s_zero = out["mu_s"] if bool(self.cfg.get("swap_use_mean_latents", True)) else out["z_s"]
+                x_zero = self.model.decode(torch.zeros_like(out["mu_c"]), z_s_zero, mask_zc=False)
+                if self.model.tier == 1:
+                    mu_c_zero, _, _, _ = self.model.encoder(x_zero)
+                else:
+                    mu_c_zero, _, _, _, _ = self.model.encoder(x_zero)
+                logits_zero = self.model.classifier(mu_c_zero)
+                uniform = torch.full_like(logits_zero, 1.0 / logits_zero.size(1))
+                losses["l_zero_cls"] = F.kl_div(F.log_softmax(logits_zero, dim=1), uniform, reduction="batchmean")
+                losses["l_zero_total"] = w.zero_cls * losses["l_zero_cls"]
+                losses["total_main"] = losses["total_main"] + losses["l_zero_total"]
 
             self.opt_main.zero_grad(set_to_none=True)
             losses["total_main"].backward()
@@ -200,6 +236,8 @@ class Trainer:
                 pbar.set_postfix(
                     recon=losses["l_recon"].item(),
                     cls=losses["l_cls"].item(),
+                    swap=losses.get("l_swap_total", torch.tensor(0.0, device=x.device)).item(),
+                    zero=losses.get("l_zero_total", torch.tensor(0.0, device=x.device)).item(),
                     total=losses["total_main"].item(),
                 )
 
@@ -229,12 +267,27 @@ class Trainer:
                 assert self._viz_batch is not None
                 save_reconstruction_panel(
                     self.model,
-                    self._viz_batch[0],
+                    self._viz_batch["x"],
                     self.samples_dir / f"epoch_{epoch+1:04d}.png",
                     nrow=int(self.cfg.get("viz_nrow", 8)),
                     tier=self.model.tier,
                     title=f"{self.cfg.get('dataset','')} epoch {epoch+1}",
                 )
+                if (
+                    self.model.tier == 1
+                    and (
+                        float(self.cfg.get("swap_c_weight", 0.0)) > 0.0
+                        or float(self.cfg.get("swap_s_weight", 0.0)) > 0.0
+                        or float(self.cfg.get("swap_cls_weight", 0.0)) > 0.0
+                    )
+                ):
+                    save_swap_panel(
+                        self.model,
+                        self._viz_batch["x"],
+                        self.samples_dir / f"swap_epoch_{epoch+1:04d}.png",
+                        n_pairs=min(8, int(self.cfg.get("viz_nrow", 8))),
+                        title=f"{self.cfg.get('dataset','')} swap epoch {epoch+1}",
+                    )
 
             ckpt_every = int(self.cfg.get("checkpoint_every", 10))
             if (epoch + 1) % ckpt_every == 0:

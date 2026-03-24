@@ -1,0 +1,39 @@
+dataset: colored_mnist
+tier: 1
+total_epochs: 50
+run_name: dc_vae_colored_mnist_bias99_swap_v3
+
+num_classes: 10
+dim_c: 8
+dim_s: 32
+classifier_hidden: 64
+adversary_hidden: 128
+
+alpha: 15.0
+beta_c: 1.0
+beta_s: 0.01
+gamma: 1.0
+lambda_adv: 1.0
+
+p_drop_zc: 0.05
+p_drop_zc_finetune: 0.0
+lr_adv: 0.0005
+
+swap_c_weight: 10.0
+swap_s_weight: 0.0
+swap_cls_weight: 10.0
+zero_cls_weight: 10.0
+swap_ramp_fraction: 0.3
+swap_diff_label: true
+swap_diff_confounder: true
+swap_use_mean_latents: true
+
+bias_ratio_train: 0.99
+bias_ratio_test_biased: 0.99
+bias_ratio_test_unbiased: 0.1
+num_colors: 10
+colored_mnist_seed: 0
+
+viz_every: 10
+checkpoint_every: 1000
+log_every: 500

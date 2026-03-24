@@ -1,0 +1,9 @@
+dataset: CIFAR10
+tier: 2
+total_epochs: 100
+run_name: dc_vae_cifar10
+
+dim_c: 16
+dim_s: 128
+classifier_hidden: 64
+adversary_hidden: 64

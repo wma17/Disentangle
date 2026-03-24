@@ -1,0 +1,14 @@
+dataset: waterbirds
+tier: 2
+total_epochs: 30
+run_name: dc_vae_waterbirds
+
+num_classes: 2
+dim_c: 8
+dim_s: 128
+classifier_hidden: 64
+adversary_hidden: 64
+
+waterbirds_image_size: 224
+input_hw: 224
+download_waterbirds: false

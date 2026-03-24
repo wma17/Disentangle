@@ -1,0 +1,12 @@
+dataset: waterbirds
+tier: 2
+total_epochs: 1
+run_name: dc_vae_waterbirds_quick
+
+num_classes: 2
+dim_c: 8
+dim_s: 128
+
+waterbirds_image_size: 224
+checkpoint_every: 100
+log_every: 500

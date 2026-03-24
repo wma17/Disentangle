@@ -1,0 +1,38 @@
+data_root: /home/maw6/maw6/unc_regression/data
+batch_size: 128
+num_workers: 4
+
+alpha: 10.0
+beta_c: 1.0
+beta_s: 0.01
+gamma: 0.5
+delta: 1.0
+lambda_adv: 1.0
+
+p_drop_zc: 0.3
+p_drop_zc_finetune: 0.1
+
+lr_main: 0.001
+lr_adv: 0.0002
+weight_decay: 1.0e-5
+grad_clip: 5.0
+
+warmup_fraction: 0.2
+finetune_fraction: 0.1
+adv_ramp_fraction: 0.3
+
+viz_every: 1
+viz_nrow: 8
+log_every: 100
+checkpoint_every: 10
+
+# Colored MNIST (used when dataset: colored_mnist)
+bias_ratio_train: 0.95
+bias_ratio_test_biased: 0.95
+bias_ratio_test_unbiased: 0.1
+num_colors: 10
+colored_mnist_seed: 0
+
+# Waterbirds
+waterbirds_image_size: 224
+download_waterbirds: false

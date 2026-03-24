@@ -1,0 +1,11 @@
+dataset: MNIST
+tier: 1
+total_epochs: 50
+run_name: dc_vae_mnist
+
+dim_c: 8
+dim_s: 32
+classifier_hidden: 64
+adversary_hidden: 64
+
+# inherits defaults via train.py merge

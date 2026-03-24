@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Checkpoints and weights
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.bin
+
+# Runs and logs
+runs/
+wandb/
+tensorboard/
+logs/
+*.log
+
+# Datasets and archives (large)
+*.tar
+*.tar.gz
+*.zip
+*.gz
+data/
+datasets/
+waterbirds_v1.0/
+waterbirds_v1.0_archive.tar.gz
+**/waterbirds*/
+wilds/
+*.npz
+*.h5
+*.hdf5
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,15 @@
+dataset: colored_mnist
+tier: 1
+total_epochs: 3
+run_name: dc_vae_colored_mnist_quick
+
+num_classes: 10
+dim_c: 8
+dim_s: 32
+
+bias_ratio_train: 0.95
+bias_ratio_test_biased: 0.95
+bias_ratio_test_unbiased: 0.1
+
+checkpoint_every: 100
+log_every: 200

@@ -1,3 +1,4 @@
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Union
@@ -160,7 +161,11 @@ class Trainer:
 
         sums: Dict[str, float] = {}
         count = 0
-        pbar = tqdm(self.train_loader, desc=f"epoch {epoch+1}/{total_epochs} [{phase}]")
+        pbar = tqdm(
+            self.train_loader,
+            desc=f"epoch {epoch+1}/{total_epochs} [{phase}]",
+            disable=not sys.stderr.isatty(),
+        )
         for batch in pbar:
             x, y, _ = self._unpack_batch(batch)
             bs = x.size(0)

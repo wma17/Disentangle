@@ -1,0 +1,24 @@
+dataset: colored_mnist
+tier: 1
+total_epochs: 60
+run_name: dc_vae_colored_mnist_tuned
+
+num_classes: 10
+dim_c: 8
+dim_s: 32
+classifier_hidden: 64
+adversary_hidden: 128
+
+beta_c: 2.0
+gamma: 2.0
+lambda_adv: 2.0
+
+p_drop_zc: 0.5
+p_drop_zc_finetune: 0.2
+lr_adv: 0.0005
+
+bias_ratio_train: 0.95
+bias_ratio_test_biased: 0.95
+bias_ratio_test_unbiased: 0.1
+num_colors: 10
+colored_mnist_seed: 0

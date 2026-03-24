@@ -1,0 +1,16 @@
+dataset: colored_mnist
+tier: 1
+total_epochs: 30
+run_name: baseline_colored_mnist_erm
+
+num_classes: 10
+classifier_hidden: 64
+
+bias_ratio_train: 0.95
+bias_ratio_test_biased: 0.95
+bias_ratio_test_unbiased: 0.1
+num_colors: 10
+colored_mnist_seed: 0
+
+baseline_lr: 0.001
+baseline_weight_decay: 1.0e-5
